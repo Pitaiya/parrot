@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
 require "yaml"
+require_relative "error"
 
 module Parrot
-  class ConfigError < StandardError; end
-
   # Finds and reads the `debt_analyzer` configuration of a repository.
   #
   # Two places are accepted: a `.parrot` file (the default) and a
@@ -16,6 +15,17 @@ module Parrot
     SECTION = "debt_analyzer"
 
     Result = Struct.new(:source, :path, :debt_analyzer, :warnings)
+
+    # Reads a YAML mapping safely: no aliases and no arbitrary classes.
+    def self.read_mapping(path)
+      data = YAML.safe_load_file(path, permitted_classes: [], aliases: false)
+      return {} if data.nil?
+      raise ConfigError, "#{path}: top level must be a mapping" unless data.is_a?(Hash)
+
+      data
+    rescue Psych::Exception => e
+      raise ConfigError, "#{path}: invalid YAML (#{e.message})"
+    end
 
     class Loader
       def initialize(root)
@@ -48,21 +58,10 @@ module Parrot
         path = File.join(@root, file_name)
         return nil unless File.file?(path)
 
-        data = parse(path)
-        section = data[SECTION]
+        section = Config.read_mapping(path)[SECTION]
         return nil if section.nil?
 
         { source: file_name, path: path, section: section }
-      end
-
-      def parse(path)
-        data = YAML.safe_load_file(path, permitted_classes: [], aliases: false)
-        return {} if data.nil?
-        raise ConfigError, "#{path}: top level must be a mapping" unless data.is_a?(Hash)
-
-        data
-      rescue Psych::Exception => e
-        raise ConfigError, "#{path}: invalid YAML (#{e.message})"
       end
     end
   end

@@ -1,24 +1,14 @@
 # frozen_string_literal: true
 
+require "json"
 require "thor"
+require_relative "config"
+require_relative "error"
+require_relative "runner"
+require_relative "scanners"
+require_relative "version"
 
 module Parrot
-  class Scan < Thor
-    def self.exit_on_failure?
-      true
-    end
-
-    desc "debt", "Scan a repository for technical debt (not implemented yet)"
-    def debt
-      raise Thor::Error, "scan debt is not implemented yet"
-    end
-
-    desc "critic", "Infer service criticality from static signals (not implemented yet)"
-    def critic
-      raise Thor::Error, "scan critic is not implemented yet"
-    end
-  end
-
   class CLI < Thor
     def self.exit_on_failure?
       true
@@ -34,11 +24,38 @@ module Parrot
       result = Config::Loader.new(path).load
       result.warnings.each { |warning| warn "warning: #{warning}" }
       puts "configuration: #{result.source}"
-    rescue ConfigError => e
+    rescue Error => e
       raise Thor::Error, e.message
     end
 
-    desc "scan SUBCOMMAND", "Run a scanner"
-    subcommand "scan", Scan
+    desc "scanners", "List the installed scanners"
+    def scanners
+      Scanners.all.keys.sort.each { |id| puts id }
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc "scan ID [PATH]", "Run the scanner ID on the repository at PATH (default: .)"
+    method_option :output, aliases: "-o", type: :string, desc: "Write the JSON report to a file (default: stdout)"
+    def scan(id, path = ".")
+      raise Thor::Error, "#{path} is not a directory" unless File.directory?(path)
+
+      report = Runner.new(root: path).run(id)
+      report[:warnings].each { |warning| warn "warning: #{warning}" }
+      write(JSON.pretty_generate(report) << "\n")
+      warn "#{report[:findings].size} finding(s)"
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    private
+
+    def write(json)
+      if options[:output]
+        File.write(options[:output], json)
+      else
+        print json
+      end
+    end
   end
 end
