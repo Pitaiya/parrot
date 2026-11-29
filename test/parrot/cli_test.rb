@@ -67,6 +67,18 @@ class CLITest < Minitest::Test
     end
   end
 
+  def test_scan_compares_with_the_base_option
+    Dir.mktmpdir do |dir|
+      base = commit_in(dir, { "service.yaml" => "id: billing\n", "a.debt" => "" })
+      commit_in(dir, { "b.debt" => "" })
+      out, = capture_io { Parrot::CLI.start(["scan", "fake", dir, "--base", base]) }
+      report = JSON.parse(out)
+
+      assert_equal 1, report["comparison"]["new"]
+      assert_equal %w[existing new], report["findings"].map { |finding| finding["status"] }.sort
+    end
+  end
+
   def test_scan_unknown_scanner_fails
     Dir.mktmpdir do |dir|
       assert_raises(SystemExit) do

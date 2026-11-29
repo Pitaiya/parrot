@@ -1,0 +1,40 @@
+name: Image
+
+# Publishes the parrot image to Docker Hub when a version tag is pushed.
+# Needs the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN. The namespace comes
+# from the repository variable DOCKERHUB_NAMESPACE (default: pitaiya).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ vars.DOCKERHUB_NAMESPACE || 'pitaiya' }}/parrot
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Read the version
+        id: version
+        run: |
+          version="$(ruby -e 'require "./lib/parrot/version"; puts Parrot::VERSION')"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match Parrot::VERSION ${version}" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: docker build -t "${IMAGE}:${{ steps.version.outputs.version }}" .
+      - name: Log in to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: echo "${DOCKERHUB_TOKEN}" | docker login --username "${DOCKERHUB_USERNAME}" --password-stdin
+      - name: Push
+        run: docker push "${IMAGE}:${{ steps.version.outputs.version }}"

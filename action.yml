@@ -1,0 +1,23 @@
+name: Parrot
+description: Run Pitaiya scanners against the checked-out repository.
+inputs:
+  scanner:
+    description: Scanner to run.
+    default: debt
+  directory:
+    description: Path of the checkout root, relative to the workspace.
+    default: "."
+  report:
+    description: Path of the JSON report, relative to the workspace.
+    default: parrot-report.json
+outputs:
+  report-path:
+    description: Path of the JSON report, relative to the workspace.
+runs:
+  using: docker
+  image: docker://pitaiya/parrot:0.1.0
+  entrypoint: /opt/parrot/action/entrypoint.sh
+  args:
+    - ${{ inputs.scanner }}
+    - ${{ inputs.directory }}
+    - ${{ inputs.report }}

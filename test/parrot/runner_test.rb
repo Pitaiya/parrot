@@ -12,8 +12,8 @@ class RunnerTest < Minitest::Test
     end
   end
 
-  def run_scanner(dir, id = "fake")
-    Parrot::Runner.new(root: dir, today: TODAY).run(id)
+  def run_scanner(dir, id = "fake", env: {}, base: nil)
+    Parrot::Runner.new(root: dir, today: TODAY, env: env).run(id, base: base)
   end
 
   def test_builds_report_with_completed_findings

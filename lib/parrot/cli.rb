@@ -37,18 +37,23 @@ module Parrot
 
     desc "scan ID [PATH]", "Run the scanner ID on the repository at PATH (default: .)"
     method_option :output, aliases: "-o", type: :string, desc: "Write the JSON report to a file (default: stdout)"
+    method_option :base, type: :string,
+                         desc: "Base commit to compare with (default: the base of the pull request, when there is one)"
     def scan(id, path = ".")
       raise Thor::Error, "#{path} is not a directory" unless File.directory?(path)
 
-      report = Runner.new(root: path).run(id)
-      report[:warnings].each { |warning| warn "warning: #{warning}" }
-      write(JSON.pretty_generate(report) << "\n")
-      warn "#{report[:findings].size} finding(s)"
+      emit(Runner.new(root: path).run(id, base: options[:base]))
     rescue Error => e
       raise Thor::Error, e.message
     end
 
     private
+
+    def emit(report)
+      report[:warnings].each { |warning| warn "warning: #{warning}" }
+      write(JSON.pretty_generate(report) << "\n")
+      warn "#{report[:findings].size} finding(s)"
+    end
 
     def write(json)
       if options[:output]
