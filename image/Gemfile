@@ -4,6 +4,6 @@
 # The scanner reference is a build argument, so the image can pin a tag or SHA.
 source "https://rubygems.org"
 
-gem "parrot", path: ".."
 gem "gem-debt-scanner", git: "https://github.com/Pitaiya/gem-debt-scanner.git",
                         branch: ENV.fetch("GEM_DEBT_SCANNER_REF", "main")
+gem "parrot", path: ".."
