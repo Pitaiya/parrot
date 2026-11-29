@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/Pitaiya/gem-debt-scanner.git
-  revision: 267027c5aaac3db74a5d6a668c1837763d341ba2
+  revision: 62f2502848e6b4d92876fd6c9284f6f0cdfa69eb
   branch: main
   specs:
     gem-debt-scanner (0.1.0)
@@ -18,7 +18,6 @@ GEM
 
 PLATFORMS
   ruby
-  x64-mingw-ucrt
 
 DEPENDENCIES
   gem-debt-scanner!
