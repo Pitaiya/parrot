@@ -1,12 +1,22 @@
 #!/bin/sh
-# Entrypoint of the GitHub Action: runs one scanner and exposes the report path.
+# Entrypoint of the GitHub Action: runs the selected scanners and exposes the
+# report path. Arguments: directory, report path, scanners (space or comma
+# separated; empty means the ones the configuration chooses, or all installed).
 set -eu
 
-scanner="${1:-debt}"
-directory="${2:-.}"
-report="${3:-parrot-report.json}"
+directory="${1:-.}"
+report="${2:-parrot-report.json}"
+scanners="${3:-}"
 
-bundle exec parrot scan "$scanner" "$directory" --output "$report"
+set -- scan "$directory" --output "$report"
+if [ -n "$scanners" ]; then
+  set -f # the list is split into words below and must never be globbed
+  # shellcheck disable=SC2046
+  set -- "$@" --only $(printf '%s' "$scanners" | tr ',' ' ')
+  set +f
+fi
+
+bundle exec parrot "$@"
 
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   echo "report-path=$report" >> "$GITHUB_OUTPUT"

@@ -19,7 +19,7 @@ module Parrot
       puts Parrot::VERSION
     end
 
-    desc "validate [PATH]", "Find the debt_analyzer configuration of the repository at PATH (default: .)"
+    desc "validate [PATH]", "Find the scanners configuration of the repository at PATH (default: .)"
     def validate(path = ".")
       result = Config::Loader.new(path).load
       result.warnings.each { |warning| warn "warning: #{warning}" }
@@ -35,15 +35,18 @@ module Parrot
       raise Thor::Error, e.message
     end
 
-    desc "scan ID [PATH]", "Run the scanner ID on the repository at PATH (default: .)"
+    desc "scan [PATH]", "Run the selected scanners on the repository at PATH (default: .)"
+    method_option :only, type: :array,
+                         desc: "Scanners to run (default: those listed under `scanners` in the configuration, " \
+                               "or all installed)"
     method_option :output, aliases: "-o", type: :string, desc: "Write the JSON report to a file (default: stdout)"
     method_option :base, type: :string,
                          desc: "Base commit to compare with (default: the base of the pull request, when there is one)"
-    def scan(id, path = ".")
+    def scan(path = ".")
       raise Thor::Error, "#{path} is not a directory" unless File.directory?(path)
 
-      emit(Runner.new(root: path).run(id, base: options[:base]))
-    rescue Error => e
+      emit(Runner.new(root: path).run(only: options[:only] || [], base: options[:base]))
+    rescue Error, JSON::GeneratorError => e
       raise Thor::Error, e.message
     end
 

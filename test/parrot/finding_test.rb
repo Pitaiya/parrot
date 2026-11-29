@@ -17,8 +17,12 @@ class FindingTest < Minitest::Test
     }.merge(overrides)
   end
 
+  def complete_all(*raw_findings, service: SERVICE)
+    Parrot::Finding.complete_all(raw_findings, scanner_id: "debt", service: service)
+  end
+
   def complete(raw_finding, service: SERVICE)
-    Parrot::Finding.complete(raw_finding, scanner_id: "debt", service: service)
+    complete_all(raw_finding, service: service).first
   end
 
   def test_adds_service_facts_and_source
@@ -45,6 +49,22 @@ class FindingTest < Minitest::Test
     refute_equal base, complete(raw(key: "other"))[:fingerprint]
     refute_equal base, complete(raw(check: "other"))[:fingerprint]
     refute_equal base, complete(raw, service: Parrot::Service.new("ledger", "high", []))[:fingerprint]
+  end
+
+  def test_repeated_findings_get_distinct_fingerprints
+    first, second, third = complete_all(raw, raw, raw)
+
+    assert_equal complete(raw)[:fingerprint], first[:fingerprint]
+    assert_equal 3, [first, second, third].map { |finding| finding[:fingerprint] }.uniq.size
+  end
+
+  def test_repetitions_do_not_change_findings_that_were_already_there
+    other = raw(key: "other")
+    before = complete_all(raw, other).map { |finding| finding[:fingerprint] }
+    after = complete_all(raw, raw, other).map { |finding| finding[:fingerprint] }
+
+    assert_equal before.first, after.first
+    assert_equal before.last, after.last
   end
 
   def test_accepts_string_keys

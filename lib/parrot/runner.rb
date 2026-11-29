@@ -6,22 +6,25 @@ require "time"
 require_relative "baseline"
 require_relative "config"
 require_relative "envelope"
+require_relative "files"
 require_relative "finding"
 require_relative "scanners"
 require_relative "service"
 require_relative "version"
 
 module Parrot
-  # Runs one scanner on a repository and builds the report.
+  # Runs the selected scanners on a repository and builds one report.
   #
-  # Parrot has no detection logic. It reads the configuration, runs the
-  # scanner, completes each finding, compares with the base commit of a pull
-  # request when there is one, and wraps the result.
+  # Parrot has no detection logic. It reads the configuration, lists the
+  # tracked files once, runs each scanner, completes each finding, compares
+  # with the base commit of a pull request when there is one, and wraps the
+  # result.
   class Runner
     SCHEMA_VERSION = 1
 
-    # Everything needed to run the scanner on a checkout.
-    Job = Struct.new(:scanner_id, :scanner, :service, :config)
+    # Everything needed to run the scanners on a checkout: the scanner modules
+    # by id, in the order they run, plus the service facts and configuration.
+    Job = Struct.new(:scanners, :service, :config)
 
     def initialize(root:, today: Time.now.utc.to_date, env: ENV)
       @root = root
@@ -29,16 +32,27 @@ module Parrot
       @env = env
     end
 
-    def run(scanner_id, base: nil)
-      job = Job.new(scanner_id, Scanners.fetch(scanner_id), Service.load(@root), Config::Loader.new(@root).load)
+    # `only` names the scanners to run. Without it, the ones listed under
+    # `scanners` in the configuration run, or every installed scanner when the
+    # configuration does not choose.
+    def run(only: [], base: nil)
+      config = Config::Loader.new(@root).load
+      job = Job.new(select(only, config), Service.load(@root), config)
       envelope = Envelope.build(@root, @env)
 
-      report = build_report(job, envelope, complete(job, @root))
+      report = build_report(job, envelope, scan(job, @root))
       compare(report, job, base || envelope[:base_commit])
       report
     end
 
     private
+
+    def select(only, config)
+      ids = only.empty? ? (config.scanner_ids || Scanners.all.keys.sort) : only.uniq
+      raise ScannerError, "no scanner to run" if ids.empty?
+
+      ids.to_h { |id| [id, Scanners.fetch(id)] }
+    end
 
     def build_report(job, envelope, findings)
       service = job.service
@@ -50,7 +64,7 @@ module Parrot
         scan_id: SecureRandom.uuid,
         parrot_version: VERSION,
         started_at: Time.now.utc.iso8601,
-        scanner: job.scanner_id,
+        scanners: job.scanners.keys,
         **envelope,
         service: { id: service.id, criticality: service.criticality, dependencies: service.dependencies },
         warnings: warnings,
@@ -58,28 +72,35 @@ module Parrot
       }
     end
 
-    def complete(job, root)
-      raw = call_scanner(job, root)
-      raise ScannerError, "scanner '#{job.scanner_id}' must return an array of findings" unless raw.is_a?(Array)
+    def scan(job, root)
+      files = Files.tracked(root)
+      job.scanners.flat_map do |id, scanner|
+        context = Scanners::Context.new(root: root, files: files, config: job.config.settings_for(id), today: @today)
+        complete(job, id, scanner, context)
+      end
+    end
 
-      raw.map { |finding| Finding.complete(finding, scanner_id: job.scanner_id, service: job.service) }
+    def complete(job, id, scanner, context)
+      raw = call_scanner(id, scanner, context)
+      raise ScannerError, "scanner '#{id}' must return an array of findings" unless raw.is_a?(Array)
+
+      Finding.complete_all(raw, scanner_id: id, service: job.service)
     end
 
     # A scanner is third-party code: any error it raises becomes a ScannerError
     # that names the scanner, so the CLI reports it instead of crashing.
-    def call_scanner(job, root)
-      context = Scanners::Context.new(root: root, config: job.config.debt_analyzer, today: @today)
-      job.scanner.call(context)
+    def call_scanner(id, scanner, context)
+      scanner.call(context)
     rescue Error
       raise
     rescue StandardError => e
-      raise ScannerError, "scanner '#{job.scanner_id}' failed: #{e.message}"
+      raise ScannerError, "scanner '#{id}' failed: #{e.message}"
     end
 
     # Marks each finding as new or existing against the base commit. The base
-    # run uses the same service facts and configuration as the head, so the
-    # fingerprints are comparable. When the base cannot be checked out, the
-    # findings keep no status and a warning explains why.
+    # run uses the same service facts, configuration and scanners as the head,
+    # so the fingerprints are comparable. When the base cannot be checked out,
+    # the findings keep no status and a warning explains why.
     def compare(report, job, base)
       return if base.nil? || base.empty?
 
@@ -94,7 +115,7 @@ module Parrot
     end
 
     def base_fingerprints(job, base)
-      Baseline.new(@root, base).with_checkout { |dir| fingerprints(complete(job, dir)) }
+      Baseline.new(@root, base).with_checkout { |dir| fingerprints(scan(job, dir)) }
     end
 
     def fingerprints(findings)

@@ -7,7 +7,7 @@ class ComparisonTest < Minitest::Test
   SERVICE = { "service.yaml" => "id: s\n" }.freeze
 
   def run_scanner(dir, env: {}, base: nil)
-    Parrot::Runner.new(root: dir, today: TODAY, env: env).run("fake", base: base)
+    Parrot::Runner.new(root: dir, today: TODAY, env: env).run(only: %w[fake], base: base)
   end
 
   def statuses(report)
@@ -81,12 +81,35 @@ class ComparisonTest < Minitest::Test
     end
   end
 
-  def test_the_temporary_worktree_is_removed
+  def test_the_scanned_repository_is_left_untouched
     Dir.mktmpdir do |dir|
       base = commit_in(dir, SERVICE.merge("a.debt" => ""))
+      before = git(dir, "for-each-ref")
       run_scanner(dir, base: base)
 
-      assert_equal 1, git(dir, "worktree", "list").lines.size
+      refute File.exist?(File.join(dir, ".git", "worktrees"))
+      assert_equal before, git(dir, "for-each-ref")
+      assert_empty git(dir, "status", "--porcelain")
     end
+  end
+
+  def test_fetches_the_base_commit_when_the_checkout_is_shallow
+    Dir.mktmpdir do |origin|
+      base = commit_in(origin, SERVICE.merge("a.debt" => ""))
+      commit_in(origin, { "b.debt" => "" })
+      Dir.mktmpdir do |dir|
+        git(dir, "clone", "--quiet", "--depth=1", file_url(origin), ".")
+        report = run_scanner(dir, base: base)
+
+        assert_equal({ "a.debt" => "existing", "b.debt" => "new" }, statuses(report))
+      end
+    end
+  end
+
+  private
+
+  def file_url(path)
+    path = File.expand_path(path)
+    path.start_with?("/") ? "file://#{path}" : "file:///#{path}"
   end
 end

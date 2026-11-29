@@ -21,6 +21,14 @@ module GitHelper
     out.strip
   end
 
+  # Yields a throwaway Git repository holding the given files (name => content).
+  def with_repo(files = {})
+    Dir.mktmpdir do |dir|
+      commit_in(dir, files)
+      yield dir
+    end
+  end
+
   # Commits the given files (name => content) and removals, returns the SHA.
   def commit_in(dir, files = {}, remove: [])
     git(dir, "init", "--quiet") unless File.directory?(File.join(dir, ".git"))
