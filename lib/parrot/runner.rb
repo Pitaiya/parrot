@@ -26,13 +26,23 @@ module Parrot
       scanner = Scanners.fetch(scanner_id)
       service = Service.load(@root)
       config = Config::Loader.new(@root).load
-      raw = scanner.call(Scanners::Context.new(root: @root, config: config.debt_analyzer, today: @today))
+      raw = call_scanner(scanner, scanner_id, config)
       raise ScannerError, "scanner '#{scanner_id}' must return an array of findings" unless raw.is_a?(Array)
 
       report(scanner_id, service, config, raw)
     end
 
     private
+
+    # A scanner is third-party code: any error it raises becomes a ScannerError
+    # that names the scanner, so the CLI reports it instead of crashing.
+    def call_scanner(scanner, scanner_id, config)
+      scanner.call(Scanners::Context.new(root: @root, config: config.debt_analyzer, today: @today))
+    rescue Error
+      raise
+    rescue StandardError => e
+      raise ScannerError, "scanner '#{scanner_id}' failed: #{e.message}"
+    end
 
     def report(scanner_id, service, config, raw)
       warnings = config.warnings.dup

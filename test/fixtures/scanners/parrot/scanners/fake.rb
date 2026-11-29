@@ -15,6 +15,9 @@ module Parrot
       def self.call(context)
         mode = context.config && context.config["mode"]
         return "not an array" if mode == "bad_return"
+
+        raise "boom" if mode == "raise"
+
         return [{ check: "fake-check", severity: "low" }] if mode == "incomplete"
         return [bad_severity_finding] if mode == "bad_severity"
 

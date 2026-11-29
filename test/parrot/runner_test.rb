@@ -61,6 +61,14 @@ class RunnerTest < Minitest::Test
     end
   end
 
+  def test_wraps_errors_raised_by_the_scanner
+    with_repo(".parrot" => "debt_analyzer:\n  mode: raise\n", "service.yaml" => "id: s\n") do |dir|
+      error = assert_raises(Parrot::ScannerError) { run_scanner(dir) }
+
+      assert_match(/scanner 'fake' failed: boom/, error.message)
+    end
+  end
+
   def test_rejects_finding_with_bad_severity
     with_repo(".parrot" => "debt_analyzer:\n  mode: bad_severity\n", "service.yaml" => "id: s\n") do |dir|
       assert_raises(Parrot::ScannerError) { run_scanner(dir) }
