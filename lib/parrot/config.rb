@@ -7,11 +7,11 @@ module Parrot
 
   # Finds and reads the `debt_analyzer` configuration of a repository.
   #
-  # Two places are accepted: a `.pitaiya` file (the default) and a
+  # Two places are accepted: a `.parrot` file (the default) and a
   # `debt_analyzer` key inside `service.yaml`. When both define it,
-  # `.pitaiya` wins and a warning is reported. There is no merge.
+  # `.parrot` wins and a warning is reported. There is no merge.
   module Config
-    PITAIYA_FILE = ".pitaiya"
+    PARROT_FILE = ".parrot"
     SERVICE_FILE = "service.yaml"
     SECTION = "debt_analyzer"
 
@@ -23,14 +23,14 @@ module Parrot
       end
 
       def load
-        pitaiya = read_section(PITAIYA_FILE)
+        parrot_file = read_section(PARROT_FILE)
         service = read_section(SERVICE_FILE)
 
-        return none_result if pitaiya.nil? && service.nil?
+        return none_result if parrot_file.nil? && service.nil?
 
         warnings = []
-        warnings << both_defined_warning if pitaiya && service
-        chosen = pitaiya || service
+        warnings << both_defined_warning if parrot_file && service
+        chosen = parrot_file || service
         Result.new(chosen[:source], chosen[:path], chosen[:section], warnings)
       end
 
@@ -41,7 +41,7 @@ module Parrot
       end
 
       def both_defined_warning
-        "#{SECTION} found in both #{PITAIYA_FILE} and #{SERVICE_FILE}; using #{PITAIYA_FILE}"
+        "#{SECTION} found in both #{PARROT_FILE} and #{SERVICE_FILE}; using #{PARROT_FILE}"
       end
 
       def read_section(file_name)

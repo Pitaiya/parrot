@@ -11,10 +11,10 @@ class CLITest < Minitest::Test
 
   def test_validate_reports_source
     Dir.mktmpdir do |dir|
-      File.write(File.join(dir, ".pitaiya"), "debt_analyzer:\n  checks: []\n")
+      File.write(File.join(dir, ".parrot"), "debt_analyzer:\n  checks: []\n")
       out, = capture_io { Parrot::CLI.start(["validate", dir]) }
 
-      assert_equal "configuration: .pitaiya\n", out
+      assert_equal "configuration: .parrot\n", out
     end
   end
 
@@ -29,7 +29,7 @@ class CLITest < Minitest::Test
 
   def test_validate_fails_on_invalid_yaml
     Dir.mktmpdir do |dir|
-      File.write(File.join(dir, ".pitaiya"), "debt_analyzer: [unclosed\n")
+      File.write(File.join(dir, ".parrot"), "debt_analyzer: [unclosed\n")
       assert_raises(SystemExit) do
         capture_io { Parrot::CLI.start(["validate", dir]) }
       end

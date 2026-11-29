@@ -7,7 +7,7 @@ O `parrot` é o **núcleo** dos scanners da Pitaiya: o CLI, a imagem Docker e a 
 Hoje o repo tem apenas o esqueleto:
 
 - `parrot version` e `parrot validate [CAMINHO]`.
-- `Parrot::Config::Loader`: localiza a seção `debt_analyzer` em `.pitaiya` (padrão) ou em `service.yaml`. Se ambos a definirem, o `.pitaiya` vence e há um aviso, sem merge.
+- `Parrot::Config::Loader`: localiza a seção `debt_analyzer` em `.parrot` (padrão) ou em `service.yaml`. Se ambos a definirem, o `.parrot` vence e há um aviso, sem merge.
 - `parrot scan debt` e `parrot scan critic` são stubs que falham com "not implemented yet".
 
 ## Decisões

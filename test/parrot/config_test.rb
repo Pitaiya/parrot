@@ -3,7 +3,7 @@
 require "test_helper"
 
 class ConfigLoaderTest < Minitest::Test
-  PITAIYA_YAML = <<~YAML
+  PARROT_YAML = <<~YAML
     debt_analyzer:
       checks:
         - type: todo_age
@@ -28,11 +28,11 @@ class ConfigLoaderTest < Minitest::Test
     Parrot::Config::Loader.new(dir).load
   end
 
-  def test_reads_pitaiya_file
-    with_repo(".pitaiya" => PITAIYA_YAML) do |dir|
+  def test_reads_parrot_file
+    with_repo(".parrot" => PARROT_YAML) do |dir|
       result = load_config(dir)
 
-      assert_equal ".pitaiya", result.source
+      assert_equal ".parrot", result.source
       assert_equal "todo_age", result.debt_analyzer["checks"].first["type"]
       assert_empty result.warnings
     end
@@ -48,19 +48,19 @@ class ConfigLoaderTest < Minitest::Test
     end
   end
 
-  def test_pitaiya_wins_over_service_yaml_with_warning
-    with_repo(".pitaiya" => PITAIYA_YAML, "service.yaml" => SERVICE_YAML) do |dir|
+  def test_parrot_file_wins_over_service_yaml_with_warning
+    with_repo(".parrot" => PARROT_YAML, "service.yaml" => SERVICE_YAML) do |dir|
       result = load_config(dir)
 
-      assert_equal ".pitaiya", result.source
+      assert_equal ".parrot", result.source
       assert_equal "todo_age", result.debt_analyzer["checks"].first["type"]
       assert_equal 1, result.warnings.size
-      assert_match(/using \.pitaiya/, result.warnings.first)
+      assert_match(/using \.parrot/, result.warnings.first)
     end
   end
 
-  def test_service_yaml_used_when_pitaiya_has_no_section
-    with_repo(".pitaiya" => "other: 1\n", "service.yaml" => SERVICE_YAML) do |dir|
+  def test_service_yaml_used_when_parrot_file_has_no_section
+    with_repo(".parrot" => "other: 1\n", "service.yaml" => SERVICE_YAML) do |dir|
       result = load_config(dir)
 
       assert_equal "service.yaml", result.source
@@ -79,20 +79,20 @@ class ConfigLoaderTest < Minitest::Test
   end
 
   def test_invalid_yaml_raises_config_error
-    with_repo(".pitaiya" => "debt_analyzer: [unclosed\n") do |dir|
+    with_repo(".parrot" => "debt_analyzer: [unclosed\n") do |dir|
       assert_raises(Parrot::ConfigError) { load_config(dir) }
     end
   end
 
   def test_non_mapping_top_level_raises_config_error
-    with_repo(".pitaiya" => "- a\n- b\n") do |dir|
+    with_repo(".parrot" => "- a\n- b\n") do |dir|
       assert_raises(Parrot::ConfigError) { load_config(dir) }
     end
   end
 
   def test_yaml_aliases_are_rejected
     yaml = "base: &b {x: 1}\ndebt_analyzer: *b\n"
-    with_repo(".pitaiya" => yaml) do |dir|
+    with_repo(".parrot" => yaml) do |dir|
       assert_raises(Parrot::ConfigError) { load_config(dir) }
     end
   end

@@ -18,7 +18,7 @@ bundle exec ruby bin/parrot scan debt      # ainda não implementado
 bundle exec ruby bin/parrot scan critic    # ainda não implementado
 ```
 
-`validate` localiza a configuração `debt_analyzer`: o arquivo `.pitaiya` (padrão) ou a seção `debt_analyzer` do `service.yaml`. Se ambos definirem, o `.pitaiya` vence e há um aviso.
+`validate` localiza a configuração `debt_analyzer`: o arquivo `.parrot` (padrão) ou a seção `debt_analyzer` do `service.yaml`. Se ambos definirem, o `.parrot` vence e há um aviso.
 
 ## Verificação
 
