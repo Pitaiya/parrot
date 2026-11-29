@@ -1,5 +1,7 @@
 schema_version: 1
-id: replace-with-repository-name
-kind: service
-summary: Replace with the repository's responsibility.
-stack: []
+id: parrot
+kind: app
+summary: CLI e imagem que executam os scanners da Pitaiya na CI do cliente ou localmente.
+stack:
+  - ruby
+  - thor

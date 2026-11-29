@@ -1,0 +1,13 @@
+# Bundler
+/.bundle/
+/vendor/bundle/
+
+# Gems
+*.gem
+
+# Environment
+.env
+
+# Editor/IDE
+# .idea/
+# .vscode/
