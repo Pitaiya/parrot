@@ -21,3 +21,16 @@ jobs:
           bundler-cache: true
       - run: bundle exec rake test
       - run: bundle exec rubocop
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -t parrot-ci .
+      - name: The image runs and finds the scanners
+        run: |
+          docker run --rm parrot-ci version
+          docker run --rm parrot-ci scanners | grep -x debt
