@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 # Gems installed in the parrot image: parrot itself and the scanners it loads.
-# The scanner reference is a build argument, so the image can pin a tag or SHA.
+# image/Gemfile.lock pins the exact revision of each scanner; update it with
+# `bundle update <scanner>` when a scanner changes, and commit the result.
 source "https://rubygems.org"
 
-gem "gem-debt-scanner", git: "https://github.com/Pitaiya/gem-debt-scanner.git",
-                        branch: ENV.fetch("GEM_DEBT_SCANNER_REF", "main")
+gem "gem-debt-scanner", git: "https://github.com/Pitaiya/gem-debt-scanner.git", branch: "main"
 gem "parrot", path: ".."

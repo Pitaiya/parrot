@@ -1,12 +1,20 @@
 name: Image
 
-# Publishes the parrot image to Docker Hub when a version tag is pushed.
+# Publishes the parrot image to Docker Hub whenever a GitHub release is
+# published. The image is built from the commit the release tag points to, so
+# what is published is what was released.
+#
+# Tags pushed for the release v1.2.3:
+#   1.2.3  always
+#   1.2    only for a final release (not a pre-release)
+#   1      only for a final release
+#   latest only for a final release
+#
 # Needs the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN. The namespace comes
 # from the repository variable DOCKERHUB_NAMESPACE (default: pitaiya).
 on:
-  push:
-    tags: ["v*"]
-  workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -16,25 +24,59 @@ jobs:
     runs-on: ubuntu-latest
     env:
       IMAGE: ${{ vars.DOCKERHUB_NAMESPACE || 'pitaiya' }}/parrot
+      TAG: ${{ github.event.release.tag_name }}
+      PRERELEASE: ${{ github.event.release.prerelease }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Read the version
-        id: version
+      - name: Check that the release comes from main
         run: |
-          version="$(ruby -e 'require "./lib/parrot/version"; puts Parrot::VERSION')"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match Parrot::VERSION ${version}" >&2
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "Release ${TAG} points to a commit that is not on main" >&2
             exit 1
           fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - name: Work out the image tags
+        id: tags
+        run: |
+          version="${TAG#v}"
+          if ! echo "${version}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Release tag ${TAG} must look like v1.2.3" >&2
+            exit 1
+          fi
+          gem_version="$(ruby -e 'require "./lib/parrot/version"; puts Parrot::VERSION')"
+          if [ "${version}" != "${gem_version}" ]; then
+            echo "Release ${TAG} does not match Parrot::VERSION ${gem_version}" >&2
+            exit 1
+          fi
+          tags="${IMAGE}:${version}"
+          if [ "${PRERELEASE}" != "true" ]; then
+            major="${version%%.*}"
+            minor="${version%.*}"
+            tags="${tags} ${IMAGE}:${minor} ${IMAGE}:${major} ${IMAGE}:latest"
+          fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
       - name: Build
-        run: docker build -t "${IMAGE}:${{ steps.version.outputs.version }}" .
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          set --
+          for tag in ${TAGS}; do set -- "$@" -t "${tag}"; done
+          docker build "$@" .
       - name: Log in to Docker Hub
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: echo "${DOCKERHUB_TOKEN}" | docker login --username "${DOCKERHUB_USERNAME}" --password-stdin
+        run: |
+          if [ -z "${DOCKERHUB_USERNAME}" ] || [ -z "${DOCKERHUB_TOKEN}" ]; then
+            echo "Set the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN, then re-run this job" >&2
+            exit 1
+          fi
+          echo "${DOCKERHUB_TOKEN}" | docker login --username "${DOCKERHUB_USERNAME}" --password-stdin
       - name: Push
-        run: docker push "${IMAGE}:${{ steps.version.outputs.version }}"
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          for tag in ${TAGS}; do docker push "${tag}"; done
