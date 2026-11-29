@@ -33,7 +33,6 @@ scanners:
   debt:
     checks:
       - type: overdue-debt
-  critic:
 ```
 
 Com a seção, só os scanners listados rodam. Cada scanner recebe apenas a própria parte. Um id que não está instalado é um erro.

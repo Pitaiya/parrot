@@ -2,7 +2,7 @@
 
 ## Escopo
 
-O `parrot` é o **núcleo** dos scanners da Pitaiya: o CLI, a imagem Docker e a descoberta de scanners. Os scanners são gems Ruby em repos próprios (`gem-debt-scanner`, e depois o de criticidade) e são carregados pelo núcleo. O `parrot` é a **única imagem Docker**. O `ms-database-scanner` não faz parte desta família.
+O `parrot` é o **núcleo** dos scanners da Pitaiya: o CLI, a imagem Docker e a descoberta de scanners. Os scanners são gems Ruby em repos próprios (hoje o `gem-debt-scanner`) e são carregados pelo núcleo. O `parrot` é a **única imagem Docker**. O `ms-database-scanner` não faz parte desta família.
 
 O `parrot` não tem lógica de detecção. Ele lê a configuração, lista os arquivos rastreados, roda os scanners escolhidos, valida e completa cada finding, compara com o commit base de um PR e monta um relatório único.
 
