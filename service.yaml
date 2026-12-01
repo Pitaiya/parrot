@@ -1,7 +1,6 @@
 schema_version: 1
 id: parrot
 kind: app
-summary: CLI e imagem que executam os scanners da Pitaiya na CI do cliente ou localmente.
 stack:
   - ruby
   - thor
