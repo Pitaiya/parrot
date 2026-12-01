@@ -4,6 +4,7 @@ require "json"
 require "thor"
 require_relative "config"
 require_relative "error"
+require_relative "init"
 require_relative "runner"
 require_relative "scanners"
 require_relative "version"
@@ -24,6 +25,19 @@ module Parrot
       result = Config::Loader.new(path).load
       result.warnings.each { |warning| warn "warning: #{warning}" }
       puts "configuration: #{result.source}"
+    rescue Error => e
+      raise Thor::Error, e.message
+    end
+
+    desc "init [PATH]", "Write a starting .parrot file at PATH (default: .)"
+    method_option :only, type: :array, desc: "Scanners to list (default: all installed)"
+    method_option :force, type: :boolean, desc: "Replace an existing .parrot file"
+    def init(path = ".")
+      raise Thor::Error, "#{path} is not a directory" unless File.directory?(path)
+
+      result = Init.new(path).call(ids: options[:only] || [], force: options[:force])
+      result.warnings.each { |warning| warn "warning: #{warning}" }
+      puts "wrote #{Config::PARROT_FILE} with: #{result.scanner_ids.join(", ")}"
     rescue Error => e
       raise Thor::Error, e.message
     end

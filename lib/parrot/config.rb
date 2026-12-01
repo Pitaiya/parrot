@@ -15,7 +15,6 @@ module Parrot
   #   scanners:
   #     debt:
   #       checks: [{ type: overdue-debt }]
-  #     critic:
   module Config
     PARROT_FILE = ".parrot"
     SERVICE_FILE = "service.yaml"

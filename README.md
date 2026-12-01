@@ -13,11 +13,13 @@ Ruby 3.4 ou superior, Bundler e Git.
 ```sh
 bundle install
 bundle exec ruby bin/parrot version
+bundle exec ruby bin/parrot init [CAMINHO] [--only ID...] [--force]
 bundle exec ruby bin/parrot validate [CAMINHO]
 bundle exec ruby bin/parrot scanners
 bundle exec ruby bin/parrot scan [CAMINHO] [--only ID...] [--output ARQUIVO] [--base COMMIT]
 ```
 
+- `init` escreve um `.parrot` inicial com os scanners instalados (ou os de `--only`), cada um sem configurações, o que o habilita com os padrões. Não sobrescreve um `.parrot` existente sem `--force`, e avisa se o `service.yaml` também define `scanners`. Nada mais no repositório é alterado.
 - `validate` localiza a configuração `scanners`: o arquivo `.parrot` (padrão) ou a seção `scanners` do `service.yaml`. Se ambos definirem, o `.parrot` vence e há um aviso.
 - `scanners` lista os scanners instalados.
 - `scan` roda os scanners escolhidos no repositório e imprime um único relatório JSON (ou grava em `--output`). O comando termina com sucesso mesmo com achados. O diretório precisa ser a raiz de um checkout Git.
